@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traffic Police Simulator - Built by Cyber Dutta</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            position: relative;
+            width: 1000px;
+            height: 600px;
+            background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 100%);
+            border: 4px solid #333;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            font-family: 'Arial', sans-serif;
+        }
+
+        /* Start Screen */
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a472a 0%, #2d5a3d 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            color: white;
+        }
+
+        .start-content {
+            text-align: center;
+        }
+
+        .game-title {
+            font-size: 4em;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .subtitle {
+            font-size: 1.5em;
+            margin-bottom: 30px;
+            opacity: 0.9;
+        }
+
+        .difficulty-selector {
+            margin: 20px 0;
+        }
+
+        .difficulty-selector label {
+            margin: 0 15px;
+            font-size: 1.1em;
+        }
+
+        .difficulty-selector input[type="radio"] {
+            margin-right: 8px;
+        }
+
+        .start-button {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 1.3em;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            margin-top: 20px;
+        }
+
+        .start-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .start-button:active {
+            transform: scale(0.98);
+        }
+
+        .credit {
+            position: absolute;
+            bottom: 10px;
+            right: 15px;
+            font-size: 0.9em;
+            opacity: 0.7;
+        }
+
+        /* Game Screen */
+        #gameScreen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        /* Game Canvas */
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* UI Overlay */
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .ui-panel {
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: bold;
+            backdrop-filter: blur(5px);
+            pointer-events: none;
+        }
+
+        .score-panel {
+            display: flex;
+            gap: 30px;
+        }
+
+        .score-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .score-label {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+
+        .score-value {
+            font-size: 1.5em;
+            color: #4ade80;
+        }
+
+        .difficulty-display {
+            background: rgba(255, 100, 0, 0.8);
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin-right: 10px;
+        }
+
+        /* Control Buttons */
+        .control-buttons {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            display: flex;
+            gap: 10px;
+            z-index: 10;
+            pointer-events: all;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            font-size: 1em;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+
+        .fine-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+            pointer-events: all;
+        }
+
+        .fine-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .fine-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .restart-btn {
+            background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
+            color: white;
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(74, 222, 128, 0.4);
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            font-weight: bold;
+            z-index: 200;
+            animation: slideDown 0.3s ease;
+            pointer-events: none;
+        }
+
+        .notification.success {
+            border-left: 5px solid #4ade80;
+        }
+
+        .notification.error {
+            border-left: 5px solid #ff6b6b;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateX(-50%) translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(-50%) translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* Game Over Screen */
+        #gameOverScreen {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 150;
+            color: white;
+        }
+
+        .game-over-content {
+            text-align: center;
+        }
+
+        .game-over-title {
+            font-size: 3em;
+            margin-bottom: 20px;
+            color: #4ade80;
+        }
+
+        .final-stats {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 10px;
+            margin: 20px 0;
+            backdrop-filter: blur(5px);
+        }
+
+        .stat-row {
+            font-size: 1.3em;
+            margin: 10px 0;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .stat-label {
+            font-weight: bold;
+            min-width: 200px;
+        }
+
+        .stat-value {
+            color: #4ade80;
+            font-weight: bold;
+        }
+
+        .performance-rating {
+            font-size: 1.5em;
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background: rgba(255, 165, 0, 0.3);
+        }
+
+        .play-again-btn {
+            background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
+            color: white;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .play-again-btn:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <!-- Start Screen -->
+    <div class="game-container">
+        <div id="startScreen" class="start-screen">
+            <div class="start-content">
+                <div class="game-title">🚨 Traffic Police Simulator 🚔</div>
+                <div class="subtitle">Enforce Traffic Rules & Collect Fines</div>
+                
+                <div class="difficulty-selector">
+                    <label>
+                        <input type="radio" name="difficulty" value="easy" checked> Easy
+                    </label>
+                    <label>
+                        <input type="radio" name="difficulty" value="normal"> Normal
+                    </label>
+                    <label>
+                        <input type="radio" name="difficulty" value="hard"> Hard
+                    </label>
+                </div>
+
+                <button class="start-button" onclick="startGame()">Start Game</button>
+                <div class="credit">Built by Cyber Dutta</div>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="gameScreen">
+            <canvas id="gameCanvas"></canvas>
+            <div class="ui-overlay">
+                <div class="ui-panel score-panel">
+                    <div class="score-item">
+                        <div class="score-label">Score</div>
+                        <div class="score-value" id="scoreDisplay">0</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">Correct Fines</div>
+                        <div class="score-value" id="correctFinesDisplay">0</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-label">Wrong Fines</div>
+                        <div class="score-value" style="color: #ff6b6b;" id="wrongFinesDisplay">0</div>
+                    </div>
+                </div>
+                <div class="ui-panel">
+                    <div class="difficulty-display" id="difficultyDisplay">Level: Easy</div>
+                    Time: <span id="timerDisplay">60</span>s
+                </div>
+            </div>
+
+            <div class="control-buttons">
+                <button class="btn fine-btn" id="fineButton" onclick="issueFine()" disabled>Issue Fine</button>
+                <button class="btn restart-btn" onclick="goToStart()">Menu</button>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen">
+            <div class="game-over-content">
+                <div class="game-over-title">Game Over!</div>
+                <div class="final-stats">
+                    <div class="stat-row">
+                        <div class="stat-label">Final Score:</div>
+                        <div class="stat-value" id="finalScore">0</div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-label">Vehicles Fined:</div>
+                        <div class="stat-value" id="finalCorrect">0</div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-label">Wrong Fines:</div>
+                        <div class="stat-value" id="finalWrong">0</div>
+                    </div>
+                    <div class="stat-row">
+                        <div class="stat-label">Accuracy:</div>
+                        <div class="stat-value" id="finalAccuracy">0%</div>
+                    </div>
+                </div>
+                <div class="performance-rating" id="performanceRating"></div>
+                <button class="play-again-btn" onclick="goToStart()">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===========================
+        // GAME CONFIGURATION
+        // ===========================
+        const GAME_CONFIG = {
+            canvas: null,
+            ctx: null,
+            gameTime: 60,
+            gameDifficulty: 'normal',
+            difficultySettings: {
+                easy: { vehicleSpeed: 2, spawnRate: 0.02, maxVehicles: 4, violations: 0.5 },
+                normal: { vehicleSpeed: 3, spawnRate: 0.03, maxVehicles: 6, violations: 0.6 },
+                hard: { vehicleSpeed: 4, spawnRate: 0.04, maxVehicles: 8, violations: 0.75 }
+            }
+        };
+
+        // ===========================
+        // GAME STATE
+        // ===========================
+        const gameState = {
+            isRunning: false,
+            score: 0,
+            correctFines: 0,
+            wrongFines: 0,
+            timeRemaining: 60,
+            selectedVehicle: null,
+            vehicles: [],
+            animationQueue: [],
+            lastSpawnTime: 0
+        };
+
+        // ===========================
+        // VIOLATION TYPES
+        // ===========================
+        const VIOLATION_TYPES = {
+            RED_LIGHT: {
+                name: 'Red Light Jump',
+                fine: 500,
+                icon: '🚨',
+                color: '#ff0000'
+            },
+            OVERSPEED: {
+                name: 'Overspeeding',
+                fine: 300,
+                icon: '⚡',
+                color: '#ff6600'
+            },
+            NO_HELMET: {
+                name: 'No Helmet',
+                fine: 200,
+                icon: '🏍️',
+                color: '#ff9900'
+            },
+            WRONG_LANE: {
+                name: 'Wrong Lane',
+                fine: 250,
+                icon: '↔️',
+                color: '#ffff00'
+            },
+            VALID: {
+                name: 'Valid Driver',
+                fine: 0,
+                icon: '✅',
+                color: '#00ff00'
+            }
+        };
+
+        // ===========================
+        // VEHICLE CLASS
+        // ===========================
+        class Vehicle {
+            constructor() {
+                this.x = -100;
+                this.y = Math.random() * 500 + 50;
+                this.width = 60;
+                this.height = 40;
+                this.speed = GAME_CONFIG.difficultySettings[gameState.gameDifficulty].vehicleSpeed + Math.random() * 1.5;
+                this.type = ['car', 'bike', 'truck'][Math.floor(Math.random() * 3)];
+                
+                // Randomly assign violation
+                const violationChance = GAME_CONFIG.difficultySettings[gameState.gameDifficulty].violations;
+                const rand = Math.random();
+                
+                if (rand < violationChance) {
+                    const violations = [
+                        VIOLATION_TYPES.RED_LIGHT,
+                        VIOLATION_TYPES.OVERSPEED,
+                        VIOLATION_TYPES.NO_HELMET,
+                        VIOLATION_TYPES.WRONG_LANE
+                    ];
+                    this.violation = violations[Math.floor(Math.random() * violations.length)];
+                } else {
+                    this.violation = VIOLATION_TYPES.VALID;
+                }
+
+                this.isSelected = false;
+                this.isFined = false;
+                this.fineAnimation = 0;
+            }
+
+            update() {
+                this.x += this.speed;
+                if (this.x > GAME_CONFIG.canvas.width + 100) {
+                    return false; // Out of bounds
+                }
+                return true;
+            }
+
+            draw(ctx) {
+                // Draw vehicle based on type
+                ctx.save();
+                
+                // Selection indicator
+                if (this.isSelected) {
+                    ctx.strokeStyle = '#ffff00';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(this.x - 5, this.y - 5, this.width + 10, this.height + 10);
+                }
+
+                // Vehicle body
+                ctx.fillStyle = this.type === 'car' ? '#ff0000' : 
+                               this.type === 'bike' ? '#0066ff' : '#996633';
+                
+                ctx.beginPath();
+                ctx.roundRect(this.x, this.y, this.width, this.height, 5);
+                ctx.fill();
+
+                // Violation indicator
+                ctx.fillStyle = this.violation.color;
+                ctx.font = 'bold 20px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.violation.icon, this.x + this.width / 2, this.y + this.height / 2);
+
+                // Vehicle type label
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '10px Arial';
+                ctx.fillText(this.type.toUpperCase(), this.x + this.width / 2, this.y + this.height + 15);
+
+                ctx.restore();
+            }
+        }
+
+        // ===========================
+        // ANIMATION CLASS
+        // ===========================
+        class FineAnimation {
+            constructor(vehicle) {
+                this.vehicle = vehicle;
+                this.duration = 60;
+                this.elapsed = 0;
+                this.x = vehicle.x + vehicle.width / 2;
+                this.y = vehicle.y - 40;
+            }
+
+            update() {
+                this.elapsed++;
+                return this.elapsed < this.duration;
+            }
+
+            draw(ctx) {
+                const progress = this.elapsed / this.duration;
+                const opacity = 1 - progress;
+
+                ctx.save();
+                ctx.globalAlpha = opacity;
+                ctx.fillStyle = '#ffff00';
+                ctx.font = 'bold 24px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('₹FINE', this.x, this.y - progress * 30);
+                ctx.restore();
+            }
+        }
+
+        // ===========================
+        // GAME INITIALIZATION
+        // ===========================
+        function initGame() {
+            GAME_CONFIG.canvas = document.getElementById('gameCanvas');
+            GAME_CONFIG.ctx = GAME_CONFIG.canvas.getContext('2d');
+            
+            GAME_CONFIG.canvas.width = GAME_CONFIG.canvas.offsetWidth;
+            GAME_CONFIG.canvas.height = GAME_CONFIG.canvas.offsetHeight;
+
+            gameState.isRunning = true;
+            gameState.score = 0;
+            gameState.correctFines = 0;
+            gameState.wrongFines = 0;
+            gameState.timeRemaining = 60;
+            gameState.vehicles = [];
+            gameState.selectedVehicle = null;
+            gameState.animationQueue = [];
+
+            // Get selected difficulty
+            const difficulty = document.querySelector('input[name="difficulty"]:checked').value;
+            gameState.gameDifficulty = difficulty;
+            updateDifficultyDisplay();
+
+            gameLoop();
+        }
+
+        // ===========================
+        // GAME LOOP
+        // ===========================
+        let lastTime = 0;
+        function gameLoop(currentTime) {
+            const deltaTime = (currentTime - lastTime) / 1000;
+            lastTime = currentTime;
+
+            if (!gameState.isRunning) return;
+
+            update(deltaTime);
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ===========================
+        // UPDATE LOGIC
+        // ===========================
+        function update(deltaTime) {
+            // Update timer
+            gameState.timeRemaining -= deltaTime;
+            updateTimerDisplay();
+
+            if (gameState.timeRemaining <= 0) {
+                endGame();
+                return;
+            }
+
+            // Spawn new vehicles
+            if (Math.random() < GAME_CONFIG.difficultySettings[gameState.gameDifficulty].spawnRate) {
+                if (gameState.vehicles.length < GAME_CONFIG.difficultySettings[gameState.gameDifficulty].maxVehicles) {
+                    gameState.vehicles.push(new Vehicle());
+                }
+            }
+
+            // Update vehicles
+            gameState.vehicles = gameState.vehicles.filter(vehicle => {
+                if (!vehicle.update()) return false;
+                return true;
+            });
+
+            // Update animations
+            gameState.animationQueue = gameState.animationQueue.filter(anim => anim.update());
+        }
+
+        // ===========================
+        // DRAW LOGIC
+        // ===========================
+        function draw() {
+            const ctx = GAME_CONFIG.ctx;
+            const canvas = GAME_CONFIG.canvas;
+
+            // Clear canvas with gradient background
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#87CEEB');
+            gradient.addColorStop(1, '#E0F6FF');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw road markings
+            ctx.strokeStyle = '#ffff00';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([20, 20]);
+            for (let i = 0; i < 5; i++) {
+                const y = (canvas.height / 5) * (i + 1);
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            ctx.setLineDash([]);
+
+            // Draw vehicles
+            gameState.vehicles.forEach(vehicle => {
+                vehicle.draw(ctx);
+            });
+
+            // Draw animations
+            gameState.animationQueue.forEach(anim => {
+                anim.draw(ctx);
+            });
+
+            // Draw selected vehicle info
+            if (gameState.selectedVehicle) {
+                drawSelectedVehicleInfo(ctx);
+            }
+        }
+
+        function drawSelectedVehicleInfo(ctx) {
+            const vehicle = gameState.selectedVehicle;
+            if (!vehicle) return;
+
+            const infoX = vehicle.x;
+            const infoY = vehicle.y - 60;
+
+            // Info box
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            ctx.fillRect(infoX - 60, infoY - 50, 150, 100);
+
+            // Border
+            ctx.strokeStyle = vehicle.violation.color;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(infoX - 60, infoY - 50, 150, 100);
+
+            // Text
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Vehicle: ${vehicle.type}`, infoX - 50, infoY - 30);
+            ctx.fillText(`Violation: ${vehicle.violation.name}`, infoX - 50, infoY - 10);
+            ctx.fillText(`Fine: ₹${vehicle.violation.fine}`, infoX - 50, infoY + 10);
+        }
+
+        // ===========================
+        // GAME MECHANICS
+        // ===========================
+        function issueFine() {
+            if (!gameState.selectedVehicle || gameState.selectedVehicle.isFined) return;
+
+            const vehicle = gameState.selectedVehicle;
+            
+            // Check if violation is valid
+            const isValidFine = vehicle.violation !== VIOLATION_TYPES.VALID;
+
+            if (isValidFine) {
+                gameState.score += vehicle.violation.fine;
+                gameState.correctFines++;
+                showNotification(`✓ Fined ₹${vehicle.violation.fine} for ${vehicle.violation.name}`, 'success');
+            } else {
+                gameState.score -= 100;
+                gameState.wrongFines++;
+                showNotification(`✗ Invalid fine! Lost ₹100 for fining valid driver`, 'error');
+            }
+
+            vehicle.isFined = true;
+            gameState.animationQueue.push(new FineAnimation(vehicle));
+            updateScoreDisplay();
+            document.getElementById('fineButton').disabled = true;
+        }
+
+        // ===========================
+        // CANVAS INTERACTION
+        // ===========================
+        function setupCanvasClick() {
+            GAME_CONFIG.canvas.addEventListener('click', (e) => {
+                if (!gameState.isRunning) return;
+
+                const rect = GAME_CONFIG.canvas.getBoundingClientRect();
+                const clickX = e.clientX - rect.left;
+                const clickY = e.clientY - rect.top;
+
+                // Check if click hit any vehicle
+                for (let vehicle of gameState.vehicles) {
+                    if (clickX >= vehicle.x && clickX <= vehicle.x + vehicle.width &&
+                        clickY >= vehicle.y && clickY <= vehicle.y + vehicle.height) {
+                        
+                        // Deselect previous vehicle
+                        if (gameState.selectedVehicle) {
+                            gameState.selectedVehicle.isSelected = false;
+                        }
+
+                        // Select new vehicle
+                        gameState.selectedVehicle = vehicle;
+                        vehicle.isSelected = true;
+                        document.getElementById('fineButton').disabled = vehicle.isFined;
+                        return;
+                    }
+                }
+
+                // Deselect if clicked empty space
+                if (gameState.selectedVehicle) {
+                    gameState.selectedVehicle.isSelected = false;
+                    gameState.selectedVehicle = null;
+                    document.getElementById('fineButton').disabled = true;
+                }
+            });
+        }
+
+        // ===========================
+        // UI UPDATES
+        // ===========================
+        function updateScoreDisplay() {
+            document.getElementById('scoreDisplay').textContent = gameState.score;
+            document.getElementById('correctFinesDisplay').textContent = gameState.correctFines;
+            document.getElementById('wrongFinesDisplay').textContent = gameState.wrongFines;
+        }
+
+        function updateTimerDisplay() {
+            document.getElementById('timerDisplay').textContent = Math.ceil(gameState.timeRemaining);
+        }
+
+        function updateDifficultyDisplay() {
+            const difficultyText = gameState.gameDifficulty.charAt(0).toUpperCase() + gameState.gameDifficulty.slice(1);
+            document.getElementById('difficultyDisplay').textContent = `Level: ${difficultyText}`;
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 2000);
+        }
+
+        // ===========================
+        // GAME END
+        // ===========================
+        function endGame() {
+            gameState.isRunning = false;
+
+            // Calculate stats
+            const totalFines = gameState.correctFines + gameState.wrongFines;
+            const accuracy = totalFines === 0 ? 100 : Math.round((gameState.correctFines / totalFines) * 100);
+
+            // Determine rating
+            let rating = '';
+            if (accuracy === 100 && gameState.score > 1000) rating = '⭐⭐⭐⭐⭐ Excellent Officer!';
+            else if (accuracy >= 80 && gameState.score > 500) rating = '⭐⭐⭐⭐ Great Officer!';
+            else if (accuracy >= 60 && gameState.score > 200) rating = '⭐⭐⭐ Good Officer!';
+            else if (accuracy >= 40) rating = '⭐⭐ Fair Officer!';
+            else rating = '⭐ Need Improvement!';
+
+            // Update game over screen
+            document.getElementById('finalScore').textContent = gameState.score;
+            document.getElementById('finalCorrect').textContent = gameState.correctFines;
+            document.getElementById('finalWrong').textContent = gameState.wrongFines;
+            document.getElementById('finalAccuracy').textContent = accuracy + '%';
+            document.getElementById('performanceRating').textContent = rating;
+
+            // Show game over screen
+            document.getElementById('gameOverScreen').style.display = 'flex';
+        }
+
+        // ===========================
+        // SCREEN NAVIGATION
+        // ===========================
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
+            document.getElementById('gameOverScreen').style.display = 'none';
+            
+            initGame();
+            setupCanvasClick();
+        }
+
+        function goToStart() {
+            gameState.isRunning = false;
+            document.getElementById('startScreen').style.display = 'flex';
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('gameOverScreen').style.display = 'none';
+        }
+
+        // ===========================
+        // UTILITY - Canvas roundRect polyfill
+        // ===========================
+        if (!CanvasRenderingContext2D.prototype.roundRect) {
+            CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+                if (w < 2 * r) r = w / 2;
+                if (h < 2 * r) r = h / 2;
+                this.beginPath();
+                this.moveTo(x + r, y);
+                this.arcTo(x + w, y, x + w, y + h, r);
+                this.arcTo(x + w, y + h, x, y + h, r);
+                this.arcTo(x, y + h, x, y, r);
+                this.arcTo(x, y, x + w, y, r);
+                this.closePath();
+                return this;
+            };
+        }
+    </script>
+</body>
+</html>
